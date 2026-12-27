@@ -12,9 +12,11 @@ description = "no_std Google Drive v3 client with streaming reads, resumable wri
 
 [features]
 default = []
+embedded-io-async = ["dep:embedded-io-async"]
 ureq = ["dep:ureq"]
 
 [dependencies]
+embedded-io-async = { version = "0.7", optional = true, default-features = false }
 serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
 serde_json = { version = "1", default-features = false, features = ["alloc"] }
 zeroize = { version = "1", default-features = false, features = ["alloc"] }
