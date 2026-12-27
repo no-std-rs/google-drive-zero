@@ -23,6 +23,82 @@ impl<B: Body + ?Sized> Body for &mut B {
     }
 }
 
+/// Adapts an [`embedded_io_async::Read`] stream into a [`Body`] without
+/// buffering or copying bytes.
+#[cfg(feature = "embedded-io-async")]
+#[derive(Debug)]
+pub struct ReadBody<R>(pub R);
+
+#[cfg(feature = "embedded-io-async")]
+impl<R> ReadBody<R> {
+    pub fn new(inner: R) -> Self {
+        Self(inner)
+    }
+    pub fn get_ref(&self) -> &R {
+        &self.0
+    }
+    pub fn get_mut(&mut self) -> &mut R {
+        &mut self.0
+    }
+    pub fn into_inner(self) -> R {
+        self.0
+    }
+}
+
+#[cfg(feature = "embedded-io-async")]
+impl<R: embedded_io_async::Read> Body for ReadBody<R> {
+    type Error = R::Error;
+    async fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Self::Error> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        self.0.read(buffer).await
+    }
+}
+
+/// Adapts a [`Body`] into an [`embedded_io_async::Read`] stream without
+/// buffering or copying bytes.
+#[cfg(feature = "embedded-io-async")]
+#[derive(Debug)]
+pub struct BodyReader<B>(pub B);
+
+#[cfg(feature = "embedded-io-async")]
+impl<B> BodyReader<B> {
+    pub fn new(inner: B) -> Self {
+        Self(inner)
+    }
+    pub fn get_ref(&self) -> &B {
+        &self.0
+    }
+    pub fn get_mut(&mut self) -> &mut B {
+        &mut self.0
+    }
+    pub fn into_inner(self) -> B {
+        self.0
+    }
+}
+
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::ErrorType for BodyReader<B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    type Error = B::Error;
+}
+
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::Read for BodyReader<B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    async fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Self::Error> {
+        if buffer.is_empty() {
+            return Ok(0);
+        }
+        self.0.read(buffer).await
+    }
+}
+
 pub trait Transport {
     type Error;
     type Body<'a>: Body<Error = Self::Error>

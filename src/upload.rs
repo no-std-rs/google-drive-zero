@@ -234,6 +234,24 @@ impl<B: Body> Body for UploadBody<'_, B> {
     }
 }
 
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::ErrorType for UploadBody<'_, B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    type Error = B::Error;
+}
+
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::Read for UploadBody<'_, B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    async fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Self::Error> {
+        Body::read(self, buffer).await
+    }
+}
+
 impl<T> Client<T> {
     pub fn prepare_create_upload(
         &self,

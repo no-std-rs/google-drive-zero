@@ -13,9 +13,12 @@ MIT licensed, maintained under [no-std-rs](https://github.com/no-std-rs).
 - Recover using Drive's confirmed offset after a lost response, cancellation,
   token renewal or process restart. No blind write retries.
 
-The default library is `no_std`. The optional `ureq` feature adds a blocking,
-pooled Rustls HTTPS adapter for hosted applications. Firmware can implement the
-same async traits using its own authenticated HTTPS stack.
+The default library is `no_std`. The optional `embedded-io-async` feature
+remains `no_std` and bridges `transport::Body` with `embedded_io_async::Read`
+(`transport::ReadBody`, `transport::BodyReader`, plus direct `Read`
+implementations on `Download` and `UploadBody`). The optional `ureq` feature
+adds a blocking, pooled Rustls HTTPS adapter for hosted applications. Firmware
+can implement the same async traits using its own authenticated HTTPS stack.
 
 ## Use
 

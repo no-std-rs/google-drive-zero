@@ -134,3 +134,21 @@ impl<B: Body> Download<B> {
         Ok(n)
     }
 }
+
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::ErrorType for Download<B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    type Error = Error<B::Error>;
+}
+
+#[cfg(feature = "embedded-io-async")]
+impl<B: Body> embedded_io_async::Read for Download<B>
+where
+    B::Error: embedded_io_async::Error,
+{
+    async fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Self::Error> {
+        Download::read(self, buffer).await
+    }
+}

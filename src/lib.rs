@@ -34,6 +34,12 @@ impl fmt::Display for InvalidInput {
     }
 }
 impl core::error::Error for InvalidInput {}
+#[cfg(feature = "embedded-io-async")]
+impl embedded_io_async::Error for InvalidInput {
+    fn kind(&self) -> embedded_io_async::ErrorKind {
+        embedded_io_async::ErrorKind::InvalidInput
+    }
+}
 
 /// HTTP errors preserve the status (including 401, 403, 429 and 416), without
 /// retaining server response bodies or automatically retrying requests.
@@ -66,3 +72,19 @@ impl<E> fmt::Display for Error<E> {
     }
 }
 impl<E: fmt::Debug> core::error::Error for Error<E> {}
+#[cfg(feature = "embedded-io-async")]
+impl<E: embedded_io_async::Error> embedded_io_async::Error for Error<E> {
+    fn kind(&self) -> embedded_io_async::ErrorKind {
+        match self {
+            Self::Input(_) => embedded_io_async::ErrorKind::InvalidInput,
+            Self::Transport(error) => error.kind(),
+            Self::Http(401 | 403) => embedded_io_async::ErrorKind::PermissionDenied,
+            Self::Http(404) => embedded_io_async::ErrorKind::NotFound,
+            Self::Http(408 | 504) => embedded_io_async::ErrorKind::TimedOut,
+            Self::Http(_) => embedded_io_async::ErrorKind::Other,
+            Self::InvalidResponse(_) | Self::Json | Self::BodyTooLarge => {
+                embedded_io_async::ErrorKind::InvalidData
+            }
+        }
+    }
+}
